@@ -22,7 +22,11 @@ async function startServer() {
     }
 
     console.log(`Connected to database: ${dbName}`);
-    app.listen(PORT, () => {
+    app.listen(PORT, (err) => {
+      if (err) {
+        console.error('Server did not start:', err.code);
+        process.exit(1);
+      }
       console.log(`Server running on http://localhost:${PORT}`);
     });
   } catch (err) {

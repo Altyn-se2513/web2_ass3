@@ -9,4 +9,8 @@ const pool = new Pool({
     password: process.env.PGPASSWORD,
 });
 
+pool.on('error', (err) => {
+    console.error('Idle database connection lost:', err.code);
+});
+
 module.exports = pool;
