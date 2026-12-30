@@ -1,40 +1,47 @@
-let profiles = [
-  {
-    id: 1,
-    name: 'Altyn Abdinurova',
-    email: 'altyn@astanait.edu.kz',
-    title: 'Software Engineering Student',
-    bio: 'Second-year student at Astana IT University.'
+const pool = require('../config/db');
+
+async function findAll(title) {
+  if (title) {
+    const { rows } = await pool.query(
+      'SELECT * FROM profiles WHERE professional_title ILIKE $1 ORDER BY id',
+      [`%${title}%`]
+    );
+    return rows;
   }
-];
-let nextId = 2;
 
-function findAll() {
-  return profiles;
+  const { rows } = await pool.query('SELECT * FROM profiles ORDER BY id');
+  return rows;
 }
 
-function findById(id) {
-  return profiles.find((p) => p.id === id) || null;
+async function findById(id) {
+  const { rows } = await pool.query('SELECT * FROM profiles WHERE id = $1', [id]);
+  return rows[0] || null;
 }
 
-function create(data) {
-  const newProfile = { id: nextId++, ...data };
-  profiles.push(newProfile);
-  return newProfile;
+async function create({ name, email, professional_title, bio = null }) {
+  const { rows } = await pool.query(
+    `INSERT INTO profiles (name, email, professional_title, bio)
+     VALUES ($1, $2, $3, $4)
+     RETURNING *`,
+    [name, email, professional_title, bio]
+  );
+  return rows[0];
 }
 
-function update(id, data) {
-  const index = profiles.findIndex((p) => p.id === id);
-  if (index === -1) return null;
-  profiles[index] = { id, ...data };
-  return profiles[index];
+async function update(id, { name, email, professional_title, bio = null }) {
+  const { rows } = await pool.query(
+    `UPDATE profiles
+     SET name = $1, email = $2, professional_title = $3, bio = $4
+     WHERE id = $5
+     RETURNING *`,
+    [name, email, professional_title, bio, id]
+  );
+  return rows[0] || null;
 }
 
-function remove(id) {
-  const index = profiles.findIndex((p) => p.id === id);
-  if (index === -1) return false;
-  profiles.splice(index, 1);
-  return true;
+async function remove(id) {
+  const { rowCount } = await pool.query('DELETE FROM profiles WHERE id = $1', [id]);
+  return rowCount > 0;
 }
 
 module.exports = { findAll, findById, create, update, remove };
