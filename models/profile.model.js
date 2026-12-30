@@ -2,9 +2,11 @@ const pool = require('../config/db');
 
 async function findAll(title) {
   if (title) {
+    const escapedTitle = String(title).replace(/[\\%_]/g, ch => '\\' + ch);
+
     const { rows } = await pool.query(
       'SELECT * FROM profiles WHERE professional_title ILIKE $1 ORDER BY id',
-      [`%${title}%`]
+      [`%${escapedTitle}%`]
     );
     return rows;
   }

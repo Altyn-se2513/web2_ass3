@@ -1,41 +1,38 @@
-# Personal Portfolio Management System
+# Assignment 3: Personal Profile REST API
 
 **Student:** Abdinurova Altyn  
 **Group:** SE-2513  
-**Course:** Web Technologies 2 (Back End), Astana IT University  
-**Database:** PostgreSQL 18, database `portfolio_db`  
+**Course:** Web Technologies 2 (Back End)  
+**Database:** PostgreSQL 18, `portfolio_db`  
 **Base URL:** `http://localhost:3000`
 
-## 1. Project Overview
+## 1. Project
 
-This project is a REST API for managing personal profiles. It is implemented with Node.js, Express 5, and PostgreSQL, and uses an MVC-style structure:
+The project is an Express REST API for creating, reading, updating, and deleting personal profiles. Data is stored in PostgreSQL, so it remains available after restarting the Node.js server.
 
-- `routes/` connects HTTP URLs to controller functions.
-- `controllers/` handles successful responses and missing resources.
-- `models/` performs parameterized PostgreSQL queries.
-- `middleware/` validates request data and centralizes error responses.
-- `config/db.js` creates and shares one PostgreSQL connection pool.
-- `database/` contains the table definition and initial seed data.
+The MVC structure contains:
 
-The API uses PostgreSQL instead of an in-memory array. Profiles remain saved after the Node.js process or server is restarted.
+- `routes/profileRoutes.js` — API routes
+- `controllers/profile.controller.js` — request handling
+- `models/profile.model.js` — parameterized SQL
+- `middleware/validateProfile.js` — body validation
+- `middleware/validateId.js` — profile ID validation
+- `middleware/errors.js` — 400, 404, 409, and 500 responses
+- `config/db.js` — shared PostgreSQL pool
+- `database/schema.sql` and `database/seed.sql` — table and seed data
+
+![Project structure and server startup](<screen/скринхзкакой5.png>)
 
 ## 2. Setup
 
-### 2.1. Install and configure
-
-Run the following command from the project root:
+Install dependencies:
 
 ```bash
 npm install
+npm start
 ```
 
-Create the PostgreSQL database `portfolio_db`, then copy the example environment file:
-
-```bash
-copy .env.example .env
-```
-
-Fill in the local PostgreSQL credentials:
+Create `.env` from `.env.example` and use local PostgreSQL credentials:
 
 ```env
 PGHOST=localhost
@@ -45,89 +42,53 @@ PGUSER=postgres
 PGPASSWORD=your_password_here
 ```
 
-The `.env` file contains credentials and must not be committed. `.env` is excluded by `.gitignore`, while `.env.example` safely documents the required variable names.
+`.env` is excluded by `.gitignore` and must not be committed.
 
-### 2.2. Create and seed the database
-
-Execute the scripts in this order:
+Create and seed the database:
 
 ```bash
 psql -U postgres -d portfolio_db -f database/schema.sql
 psql -U postgres -d portfolio_db -f database/seed.sql
 ```
 
-The database schema creates the `profiles` table and its constraints:
+![Profiles table schema in pgAdmin](<screen/скринхзкакой.png>)
 
-```sql
-CREATE TABLE IF NOT EXISTS profiles (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    email VARCHAR(150) UNIQUE NOT NULL,
-    professional_title VARCHAR(100) NOT NULL,
-    bio TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
+![Schema and seed scripts](<screen/скринхзкакой2.png>)
 
-The seed script inserts three profiles and uses `ON CONFLICT (email) DO NOTHING` so it can be run repeatedly.
+![Seed profiles](<screen/скринхзкакой3.png>)
 
-![Profiles table created in pgAdmin](<screen/скринхзкакой.png>)
-
-![Schema and seed scripts executed in pgAdmin](<screen/скринхзкакой2.png>)
-
-![Seed profiles after database initialization](<screen/скринхзкакой3.png>)
-
-Verify the data directly in PostgreSQL:
+Verify the database:
 
 ```sql
 SELECT * FROM profiles ORDER BY id;
 ```
 
-![Fresh verification of the three seed profiles](screen/01_db_seed.png)
+![Three seed profiles](screen/01_db_seed.png)
 
-### 2.3. Start the server
+## 3. Database
 
-```bash
-npm start
-```
-
-The server should print the database name and the listening URL:
-
-```text
-Connected to database: portfolio_db
-Server running on http://localhost:3000
-```
-
-Start logic first verifies PostgreSQL and then calls `app.listen()`. The listen callback checks an startup error, so a busy port does not produce a false “Server running” message.
-
-![VS Code project and successful server startup](<screen/скринхзкакой4.png>)
-
-![Model parameterization and successful server restart](<screen/скринхзкакой5.png>)
-
-## 3. Database Schema
-
-| Column | PostgreSQL type | Constraint |
-| --- | --- | --- |
+| Column | Type | Constraint |
+|---|---|---|
 | `id` | `SERIAL` | Primary key |
 | `name` | `VARCHAR(100)` | Not null |
-| `email` | `VARCHAR(150)` | Unique and not null |
+| `email` | `VARCHAR(150)` | Unique, not null |
 | `professional_title` | `VARCHAR(100)` | Not null |
 | `bio` | `TEXT` | Nullable |
-| `created_at` | `TIMESTAMP` | `DEFAULT CURRENT_TIMESTAMP` |
+| `created_at` | `TIMESTAMP` | Current timestamp |
 
-`SERIAL` is backed by a PostgreSQL sequence. The sequence advances on successful inserts and on failed or duplicate inserts. Therefore, deleting a row or repeating a sequence with conflicts does not reset the next ID.
+The `SERIAL` sequence does not reset after deleting rows or failed inserts. This is why an ID such as `7` can appear after earlier inserts and deletes.
 
-## 4. API Endpoints
+## 4. API
 
-| Method | Endpoint | Description | Success |
-| --- | --- | --- | --- |
-| `GET` | `/api/profiles` | Returns all profiles, optionally filtered with `?title=` | `200` |
-| `GET` | `/api/profiles/:id` | Returns one profile by ID | `200` or `404` |
-| `POST` | `/api/profiles` | Creates a profile | `201` |
-| `PUT` | `/api/profiles/:id` | Replaces all required profile fields | `200` or `404` |
-| `DELETE` | `/api/profiles/:id` | Deletes a profile and sends no response body | `204` or `404` |
+| Method | Endpoint | Result |
+|---|---|---|
+| `GET` | `/api/profiles` | `200`, all profiles |
+| `GET` | `/api/profiles/:id` | `200` or `404` |
+| `POST` | `/api/profiles` | `201` |
+| `PUT` | `/api/profiles/:id` | `200` or `404` |
+| `DELETE` | `/api/profiles/:id` | `204` or `404` |
 
-Example profile body:
+Example request body:
 
 ```json
 {
@@ -138,142 +99,7 @@ Example profile body:
 }
 ```
 
-### 4.1. Read all profiles
-
-```http
-GET /api/profiles
-```
-
-![GET all profiles](screen/03_get_all.png)
-
-The optional title filter is applied in SQL with `ILIKE`:
-
-```http
-GET /api/profiles?title=developer
-```
-
-This request uses a parameterized pattern and returns matching profiles:
-
-![Filter profiles by developer title](screen/04_get_filter_developer.png)
-
-If no profile matches, PostgreSQL returns zero rows and the API returns an empty array:
-
-![Empty title-filter result](screen/05_get_filter_nonexistent.png)
-
-### 4.2. Create and verify persistence
-
-```http
-POST /api/profiles
-```
-
-The insert is parameterized and has `RETURNING *`, so PostgreSQL supplies the generated ID and all stored fields in one result:
-
-![POST creates Dana](screen/06_post_dana_id4.png)
-
-The inserted row is visible in PostgreSQL:
-
-![Four rows after the POST request](screen/08_db_after_post_4rows.png)
-
-After stopping and starting Node.js again, the profile is still available:
-
-```http
-GET /api/profiles/4
-```
-
-![Profile remains after server restart](screen/07_get_id4_after_restart.png)
-
-This confirms disk persistence in PostgreSQL rather than process memory.
-
-### 4.3. Update, delete, and ID behavior
-
-`PUT` replaces the supplied name, email, professional title, and bio, while preserving `id` and `created_at`.
-
-![PUT updates the profile title](screen/09_put_id4_data_engineer.png)
-
-In repeated test runs, PostgreSQL may assign an ID such as `7` rather than `4`. This happened after inserts and deletions consumed sequence values:
-
-![Repeat POST assigned ID 7](screen/10_repeat_post_dana_id7.png)
-
-![Repeat PUT updated ID 7](screen/11_repeat_put_id7_data_engineer.png)
-
-![pgAdmin after updating ID 7](screen/12_db_after_put_id7.png)
-
-Deleting with `204 No Content` leaves no JSON body:
-
-```http
-DELETE /api/profiles/7
-```
-
-![DELETE returns 204](screen/13_delete_id7_204.png)
-
-![pgAdmin after deletion](screen/14_db_after_delete_3rows.png)
-
-A later request for the deleted ID returns `404`:
-
-![Deleted profile is not found](screen/18_get_id4_after_delete_404.png)
-
-## 5. Error Handling and Validation
-
-| Condition | HTTP status | Response behavior |
-| --- | --- | --- |
-| Missing required field or invalid email format | `400 Bad Request` | Validation middleware returns a specific field error |
-| Invalid positive-ID format | `400 Bad Request` | `validateId` rejects non-numeric or non-positive IDs |
-| Profile does not exist | `404 Not Found` | Controller returns `Profile not found` |
-| Unknown API route | `404 Not Found` | Central `notFound` middleware returns the method and URL |
-| Duplicate unique email | `409 Conflict` | PostgreSQL error code `23505` is converted to a conflict |
-| PostgreSQL or unexpected server failure | `500 Internal Server Error` | Central error handler hides internal details |
-
-Example invalid email test:
-
-![POST with invalid email returns 400](<screen/400 Bad Request.png>)
-
-Example invalid ID test:
-
-![GET with non-positive ID returns 400](<screen/400 Bad Request 2.png>)
-
-Unknown routes do not fall through to a profile lookup:
-
-![Unknown route returns 404](<screen/404 Not Found.png>)
-
-When PostgreSQL is stopped, a database query fails and the central error handler returns `500`:
-
-![Database failure returns 500](<screen/500 Internal Server Error.png>)
-
-Duplicate email violations are handled specifically as conflicts rather than generic server errors:
-
-![Duplicate email returns 409](screen/15_post_duplicate_email_409.png)
-
-Missing names and other required fields are rejected by validation:
-
-![Missing name returns 400](screen/16_post_missing_name_400.png)
-
-## 6. Architecture and Request Flow
-
-A request follows this path:
-
-```text
-Postman / browser
-        |
-        v
-Express route
-        |
-        v
-Validation middleware
-        |
-        v
-Controller
-        |
-        v
-Profile model
-        |
-        v
-PostgreSQL pool
-        |
-        v
-profiles table
-```
-
-SQL values are passed separately from SQL text. For example:
+All SQL values are passed as parameters:
 
 ```js
 pool.query(
@@ -282,45 +108,174 @@ pool.query(
 );
 ```
 
-The `$1`, `$2`, and later placeholders prevent untrusted input from being interpreted as SQL. This shared pool is created in `config/db.js`, and `pg` uses it for all database operations.
+The title filter also uses parameterized SQL and treats `%` and `_` as literal characters:
 
-## 7. Postman Test Results
+```js
+const escapedTitle = String(title).replace(/[\\%_]/g, ch => '\\' + ch);
+pool.query(
+  'SELECT * FROM profiles WHERE professional_title ILIKE $1 ORDER BY id',
+  [`%${escapedTitle}%`]
+);
+```
 
-| # | Request | Expected | Actual result | Status |
-| ---: | --- | --- | --- | --- |
-| 1 | `GET /api/profiles` | `200`, seed profiles | Three seeded rows returned | Pass |
-| 2 | `GET /api/profiles?title=developer` | `200`, developer matches | Backend and Frontend Developer profiles | Pass |
-| 3 | `GET /api/profiles?title=nonexistent` | `200`, `[]` | Empty array returned | Pass |
-| 4 | `POST /api/profiles` | `201`, generated ID | Dana created successfully | Pass |
-| 5 | Restart server, `GET /api/profiles/4` | `200`, persisted row | Dana remained in PostgreSQL | Pass |
-| 6 | `PUT /api/profiles/4` | `200`, updated title | Title changed to Data Engineer | Pass |
-| 7 | `POST /api/profiles` with duplicate email | `409 Conflict` | `23505` converted to conflict response | Pass |
-| 8 | `POST /api/profiles` without `name` | `400 Bad Request` | `name is required` returned | Pass |
-| 9 | `POST /api/profiles` with invalid email | `400 Bad Request` | `email format is invalid` returned | Pass |
-| 10 | `GET /api/profiles/abc` | `400 Bad Request` | Invalid ID message returned | Pass |
-| 11 | `GET /api/unknown` | `404 Not Found` | Unknown route message returned | Pass |
-| 12 | `DELETE /api/profiles/7` | `204 No Content` | Empty successful response | Pass |
-| 13 | `GET /api/profiles/7` after delete | `404 Not Found` | Profile not found | Pass |
-| 14 | Stop PostgreSQL, `GET /api/profiles` | `500 Internal Server Error` | Server returned controlled error | Pass |
+## 5. Error Handling
 
-The screenshot captions and Postman results show the same API behavior. A separate screenshot was used for each major test step rather than one image being repeated for unrelated results.
+| Situation | Status |
+|---|---|
+| Invalid name, email, title, or ID format | `400` |
+| Missing profile or out-of-range ID | `404` |
+| Unknown route | `404` |
+| Duplicate email / PostgreSQL `23505` | `409` |
+| Database or unexpected server failure | `500` |
 
-## 8. PostgreSQL Restart and Startup Behavior
+![Invalid email](<screen/400 Bad Request.png>)
 
-PostgreSQL data remains on disk while Node.js restarts. After `Ctrl+C`, run `npm start` again and request the profile again. The database connection is recreated by the shared pool.
+![Invalid profile ID](<screen/400 Bad Request 2.png>)
 
-![VS Code terminal after restarting the Node.js server](<screen/скринхзкакой4.png>)
+![Unknown route](<screen/404 Not Found.png>)
 
-When PostgreSQL has an idle connection failure, `pool.on('error')` logs the event. This listener prevents an idle client error from becoming an uncaught process crash.
+![Database unavailable](<screen/500 Internal Server Error.png>)
+
+## 6. Postman Verification
+
+| Check | URL or body | Expected | Result |
+|---|---|---|---|
+| Long name | `POST /api/profiles`, `name` with 101 characters | `400` | Pass |
+| Out-of-range ID | `GET /api/profiles/99999999999` | `404` | Pass |
+| Case-insensitive duplicate email | `POST /api/profiles`, email equal to existing email ignoring case | `409` | Pass |
+| Literal percent | `GET /api/profiles?title=%25` | `200`, `[]` | Pass |
+| Developer filter | `GET /api/profiles?title=developer` | `200`, 2 profiles | Pass |
+
+### 6.1. Name longer than 100 characters
+
+```json
+{
+  "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "email": "test@example.com",
+  "professional_title": "Tester",
+  "bio": "test"
+}
+```
+
+![POST with a 101-character name — 400](screen/101.jpg)
+
+![Additional 101-character name test](screen/скринн.jpg)
+
+Response: `400 Bad Request`
+
+```json
+{"error":"name must be at most 100 characters"}
+```
+
+### 6.2. Out-of-range profile ID
+
+```http
+GET /api/profiles/99999999999
+```
+
+![Out-of-range ID — 404](screen/гет.jpg)
+
+Response: `404 Not Found`
+
+```json
+{"error":"Profile not found"}
+```
+
+### 6.3. Duplicate email with different capitalization
+
+```json
+{
+  "name": "Alex Upper",
+  "email": "ALEX@EXAMPLE.COM",
+  "professional_title": "Tester",
+  "bio": "test"
+}
+```
+
+![Duplicate email check](screen/скрин2.jpg)
+
+The email is normalized to lowercase, and PostgreSQL's unique constraint is converted from error `23505` to `409 Conflict`.
+
+![Duplicate email — 409](screen/15_post_duplicate_email_409.png)
+
+### 6.4. Literal `%` title filter
+
+```http
+GET /api/profiles?title=%25
+```
+
+This URL represents the literal character `%`. Wildcard escaping prevents it from matching every title.
+
+![Literal percent filter](screen/гет2.jpg)
+
+Response: `200 OK`, empty array `[]`.
+
+### 6.5. Developer title filter
+
+```http
+GET /api/profiles?title=developer
+```
+
+![Developer title filter — 200 with two profiles](screen/скрин.jpg)
+
+The result contains Alex Kim and Maria Lee:
+
+```json
+[
+  {"id":1,"name":"Alex Kim","professional_title":"Backend Developer"},
+  {"id":2,"name":"Maria Lee","professional_title":"Frontend Developer"}
+]
+```
+
+![Developer filter result](screen/04_get_filter_developer.png)
+
+## 7. Persistence and Restart
+
+PostgreSQL remains connected after Node.js restarts:
+
+1. Start: `npm start`
+2. Stop: `Ctrl+C`
+3. Start again: `npm start`
+4. Run `GET /api/profiles/4` or any existing ID
+
+![Server startup](screen/02_server_start.png)
+
+![Profile persistence after restart](screen/07_get_id4_after_restart.png)
+
+![Restarted project and terminal](<screen/скринхзкакой4.png>)
+
+## 8. Main Test Screenshots
+
+![GET all profiles](screen/03_get_all.png)
+
+![GET nonexistent title](screen/05_get_filter_nonexistent.png)
+
+![POST creates profile](screen/06_post_dana_id4.png)
+
+![Database after POST](screen/08_db_after_post_4rows.png)
+
+![PUT updates profile](screen/09_put_id4_data_engineer.png)
+
+![Repeat POST](screen/10_repeat_post_dana_id7.png)
+
+![Repeat PUT](screen/11_repeat_put_id7_data_engineer.png)
+
+![Database after PUT](screen/12_db_after_put_id7.png)
+
+![DELETE returns 204](screen/13_delete_id7_204.png)
+
+![Database after DELETE](screen/14_db_after_delete_3rows.png)
+
+![Missing name — 400](screen/16_post_missing_name_400.png)
+
+![Deleted profile — 404](screen/18_get_id4_after_delete_404.png)
 
 ## 9. Reflection
 
-Moving the project from arrays to PostgreSQL solved persistence. Records now survive application restarts, and constraints such as unique emails are enforced by the database. PostgreSQL sequence behavior was also an important lesson: deleting a profile or encountering a duplicate insert does not roll back or reset `SERIAL`.
+PostgreSQL persistence fixed the in-memory array limitation. Parameterized SQL prevents SQL injection, unique constraints prevent duplicate emails, and validation returns clear client errors.
 
-The review identified startup and error-handling problems. The listen callback now reports port errors instead of printing success on a busy port. PostgreSQL error `23505` is returned as `409`, invalid input is returned as `400`, missing profiles and routes are `404`, and database failures are `500`.
+The final fixes improved startup error handling, idle pool connection handling, case-insensitive email normalization, field length validation, large-ID handling, wildcard escaping, and PostgreSQL error mapping.
 
-The correction changed server startup, database pool handling, validation/error handling, and controllers. Database routes, schema, and seed scripts retain their MVC and SQL structure.
+## 10. AI Usage
 
-## 10. AI Usage Acknowledgment
-
-GitHub Copilot was used to inspect and organize the project, correct README inaccuracies, rewrite the README contextually, and insert screenshots into the relevant sections.
+GitHub Copilot was used to inspect the project, organize the README, verify code behavior, and add the screenshot evidence.
